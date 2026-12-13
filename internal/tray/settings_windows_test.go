@@ -241,12 +241,14 @@ func TestApplyPolicyUpdateDispatch(t *testing.T) {
 		AlwaysConfirm:   true,
 		ConfirmTimeout:  30 * time.Second,
 		DefaultLifetime: 10 * time.Minute,
+		AuditLog:        true,
 	}
 	rtExternal := config.RuntimeConfig{
 		BackendType:     config.BackendWindowsOpenSSH,
 		AlwaysConfirm:   true,
 		ConfirmTimeout:  30 * time.Second,
 		DefaultLifetime: 10 * time.Minute,
+		AuditLog:        true,
 	}
 
 	applyPolicyUpdate(nil, rtEmbedded)
@@ -259,7 +261,7 @@ func TestApplyPolicyUpdateDispatch(t *testing.T) {
 	}
 
 	applyPolicyUpdate(stub, rtEmbedded)
-	if stub.calls != 1 || !stub.last.AlwaysConfirm || stub.last.ConfirmTimeout != 30*time.Second || stub.last.DefaultLifetime != 10*time.Minute {
+	if stub.calls != 1 || !stub.last.AlwaysConfirm || !stub.last.AuditLog || stub.last.ConfirmTimeout != 30*time.Second || stub.last.DefaultLifetime != 10*time.Minute {
 		t.Fatalf("unexpected policy update: calls=%d policy=%+v", stub.calls, stub.last)
 	}
 }

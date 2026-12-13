@@ -38,6 +38,7 @@ const (
 	idConfirmTimeout     = 2123
 	idDefaultLifetimeLbl = 2124
 	idDefaultLifetime    = 2125
+	idAuditLog           = 2126
 )
 
 var logLevels = []string{"debug", "info", "warn", "error"}
@@ -65,6 +66,7 @@ type settingsValues struct {
 	AlwaysConfirm   bool
 	ConfirmTimeout  string
 	DefaultLifetime string
+	AuditLog        bool
 	LogLevel        string
 	AutoStart       bool
 }
@@ -86,6 +88,7 @@ type settingsDialog struct {
 	confirmTimeout     uintptr
 	defaultLifetimeLbl uintptr
 	defaultLifetime    uintptr
+	auditLog           uintptr
 	backendNote        uintptr
 	autoStart          uintptr
 	logLevel           uintptr
@@ -100,6 +103,7 @@ func mergeSettings(cfg config.Config, v settingsValues) config.Config {
 		cfg.Backend.AlwaysConfirm = v.AlwaysConfirm
 		cfg.Backend.ConfirmTimeout = strings.TrimSpace(v.ConfirmTimeout)
 		cfg.Backend.DefaultLifetime = strings.TrimSpace(v.DefaultLifetime)
+		cfg.Backend.AuditLog = v.AuditLog
 	} else {
 		cfg.Backend.Pipe = strings.TrimSpace(v.Pipe)
 		cfg.Backend.ConnectTimeout = strings.TrimSpace(v.ConnectTimeout)
@@ -141,7 +145,7 @@ var settingsDlg *settingsDialog
 func (d *settingsDialog) create(owner uintptr) error {
 	m := d.m
 	width := m.s(492)
-	height := m.s(514)
+	height := m.s(540)
 	hwnd, err := createPopup(settingsClass, "OmniSSHAgent Settings", width, height, owner, settingsCallback)
 	if err != nil {
 		return err
@@ -199,7 +203,7 @@ func (d *settingsDialog) createControls() error {
 	}
 
 	backendTop := compatTop + compatH + m.s(10)
-	backendH := m.s(220)
+	backendH := m.s(246)
 	if _, err = d.child("Button", "Backend", bsGroupBox, 0, pad, backendTop, groupW, backendH, idGroupBackend); err != nil {
 		return err
 	}
@@ -239,7 +243,10 @@ func (d *settingsDialog) createControls() error {
 	if d.defaultLifetime, err = d.child("Edit", "", esAutoHScroll|wsTabStop, wsExClientEdge, editX+m.s(168), backendTop+m.s(130), m.s(80), editH, idDefaultLifetime); err != nil {
 		return err
 	}
-	if d.backendNote, err = d.child("Static", "", 0, 0, innerX, backendTop+m.s(160), innerW, m.s(48), idBackendNote); err != nil {
+	if d.auditLog, err = d.child("Button", "Log key usage to audit.jsonl (metadata only)", bsAutoCheckBox|wsTabStop, 0, innerX, backendTop+m.s(160), innerW, checkH, idAuditLog); err != nil {
+		return err
+	}
+	if d.backendNote, err = d.child("Static", "", 0, 0, innerX, backendTop+m.s(186), innerW, m.s(48), idBackendNote); err != nil {
 		return err
 	}
 
@@ -321,6 +328,7 @@ func (d *settingsDialog) load() error {
 	}
 	setWindowText(d.confirmTimeout, confirmTimeout)
 	setWindowText(d.defaultLifetime, cfg.Backend.DefaultLifetime)
+	setChecked(d.auditLog, cfg.Backend.AuditLog)
 	d.updateBackendControls()
 	level := strings.ToLower(cfg.Logging.Level)
 	selected := 1
@@ -358,6 +366,7 @@ func (d *settingsDialog) values() settingsValues {
 		AlwaysConfirm:   isChecked(d.alwaysConfirm),
 		ConfirmTimeout:  windowText(d.confirmTimeout),
 		DefaultLifetime: windowText(d.defaultLifetime),
+		AuditLog:        isChecked(d.auditLog),
 		LogLevel:        level,
 		AutoStart:       isChecked(d.autoStart),
 	}
@@ -377,7 +386,7 @@ func (d *settingsDialog) updateBackendControls() {
 	for _, control := range []uintptr{d.pipeLabel, d.pipe, d.timeoutLabel, d.timeout} {
 		enableWindow.Call(control, enabled)
 	}
-	for _, control := range []uintptr{d.alwaysConfirm, d.confirmTimeoutLbl, d.confirmTimeout, d.defaultLifetimeLbl, d.defaultLifetime} {
+	for _, control := range []uintptr{d.alwaysConfirm, d.confirmTimeoutLbl, d.confirmTimeout, d.defaultLifetimeLbl, d.defaultLifetime, d.auditLog} {
 		enableWindow.Call(control, embeddedEnabled)
 	}
 	note := ""
@@ -426,6 +435,7 @@ func applyPolicyUpdate(b backend.Backend, rt config.RuntimeConfig) {
 			AlwaysConfirm:   rt.AlwaysConfirm,
 			ConfirmTimeout:  rt.ConfirmTimeout,
 			DefaultLifetime: rt.DefaultLifetime,
+			AuditLog:        rt.AuditLog,
 		})
 	}
 }
