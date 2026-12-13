@@ -187,7 +187,10 @@ The notification-area menu provides:
 
 **Settings** opens a native dialog for the same options as `config.toml`, plus
 **Manage keys** to add or remove keys in the selected SSH agent backend.
-Interface and backend changes apply after OmniSSHAgent is restarted. Adding a
+Interface, backend type, and log level changes apply after OmniSSHAgent is
+restarted; when the embedded backend is already active, changing confirmation
+and default TTL settings in Settings applies immediately without restarting or
+dropping loaded keys. Adding a
 key asks for the passphrase if the file is encrypted; neither the passphrase nor
 the private-key path is stored. In embedded mode, the loaded key is retained
 only in process memory.
@@ -416,7 +419,7 @@ The current application does not provide:
 
 - Persistent private-key or passphrase storage
 - Automatic key reload after restarting the embedded backend
-- Configuration hot reload
+- Full configuration hot reload (interface, backend type, and log changes require a restart)
 - Automatic updates inside the application
 - Authenticode signing
 - Log retention or size-based cleanup
