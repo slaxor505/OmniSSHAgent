@@ -102,7 +102,8 @@ The embedded keyring is process-local and ephemeral:
   "Require user confirmation" or `ssh-add -c`) prompt via a native Win32
   Allow/Deny dialog with inferred action details, caller attribution, and an
   auto-deny timeout (protects against unintended background reuse, not a
-  malicious same-user process on the same desktop); and
+  malicious same-user process on the same desktop);
+- unsupported SSH agent constraint extensions are rejected; and
 - lock and unlock use the SSH agent keyring behavior (locking invalidates any
   outstanding confirmation prompt).
 

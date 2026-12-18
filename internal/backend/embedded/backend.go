@@ -18,6 +18,7 @@ import (
 var (
 	ErrConfirmBeforeUseUnsupported = errors.New("embedded backend does not support confirm-before-use")
 	ErrConfirmDenied               = errors.New("signature request denied by user")
+	ErrUnsupportedConstraint       = errors.New("embedded backend does not support unknown key constraint extensions")
 )
 
 const defaultConfirmTimeout = 60 * time.Second
@@ -153,9 +154,13 @@ func (b *Backend) WithCaller(caller backend.CallerInfo) backend.Backend {
 }
 
 // Add stores key in memory, enforcing lifetime defaults and recording
-// confirm-before-use metadata. ConfirmBeforeUse without a configured Confirmer
-// is rejected rather than silently weakening security semantics.
+// confirm-before-use metadata. Unsupported constraint extensions and
+// ConfirmBeforeUse without a configured Confirmer are rejected rather than
+// silently weakening security semantics (RFC 9987 section 5.2.7).
 func (b *Backend) Add(key agent.AddedKey) error {
+	if len(key.ConstraintExtensions) > 0 {
+		return ErrUnsupportedConstraint
+	}
 	if key.ConfirmBeforeUse && b.confirmer == nil {
 		return ErrConfirmBeforeUseUnsupported
 	}
